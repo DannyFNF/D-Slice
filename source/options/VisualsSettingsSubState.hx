@@ -382,13 +382,54 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			'flipPopupY',
 			BOOL);
 		addOption(option);
-		
+
+// TESTS OPTIONS FOR FUTURES UPDATES!!
+	
 		var option:Option = new Option('Test Option 1',
 			"just testing",
 			'test',
 			BOOL);
 		addOption(option);
+		
+		var option:Option = new Option('Test Option 2',
+			"oh hello!",
+			'test2',
+			BOOL);
+		addOption(option);
+		
+		var option:Option = new Option('Test Option 3',
+			"you still here?",
+			'test3',
+			BOOL);
+		addOption(option);
 
+		var option:Option = new Option('Test Option 4',
+			"nice bro!, why you don't share the engine?",
+			'test4'
+			 BOOL);
+		addOption(option);
+
+		var option:Option = new Option('Test Option 5',
+			":)",
+			'test5'
+			BOOL);
+		addOption(option);
+
+		var option:Option = new Option('Test Option Choose',
+			'for futures updates',
+			'test6',
+			STRING,
+			[
+				'unknown 1',
+				'unknown 2',
+				'unknown 3',
+				'unknown 4',
+				'unknown 5',
+				'unknown 6',
+				'None'
+			]);
+		addOption(option);
+		
 		super();
 		add(notes);
 		add(splashes);
