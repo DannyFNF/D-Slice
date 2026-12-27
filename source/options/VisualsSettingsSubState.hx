@@ -382,6 +382,12 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			'flipPopupY',
 			BOOL);
 		addOption(option);
+		
+		var option:Option = new Option('Test Option 1',
+			"just testing",
+			'test',
+			BOOL);
+		addOption(option);
 
 		super();
 		add(notes);
