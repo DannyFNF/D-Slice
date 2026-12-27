@@ -406,11 +406,11 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		var option:Option = new Option('Test Option 4',
 			"nice bro!, why you don't share the engine?",
 			'test4'
-			 BOOL);
+			BOOL);
 		addOption(option);
 
 		var option:Option = new Option('Test Option 5',
-			":)",
+			":)"
 			'test5'
 			BOOL);
 		addOption(option);
