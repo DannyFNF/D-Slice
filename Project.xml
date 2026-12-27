@@ -42,7 +42,7 @@ xsi:schemaLocation="http://lime.openfl.org/project/1.0.4 http://lime.openfl.org/
 	<define name="LUA_ALLOWED" if="cpp" />
 
 	<!-- Enables Discord's Rich Presence integration -->
-	<define name="DISCORD_ALLOWED" if="desktop" unless="hl"/>
+	<define name="DISCORD_ALLOWED" if="desktop || mobile" unless="hl"/>
 	
 	<!-- Adds a Base game content to your build. Feel free to disable if you're making a source mod. -->
 	<define name="BASE_GAME_FILES" unless="NO_BASEGAME_FILES" />
