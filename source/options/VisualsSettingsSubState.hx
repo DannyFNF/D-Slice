@@ -384,9 +384,15 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		addOption(option);
 
 // TESTS OPTIONS FOR FUTURES UPDATES!!
-	
+        var option:Option = new Option('Work in Progress', //Name
+			"idk", //Description
+			'mensage', //Save data variable name
+			STRING,
+			['!']); //Variable type
+		addOption(option);
+		
 		var option:Option = new Option('Test Option 1',
-			"just testing",
+			"...",
 			'test',
 			BOOL);
 		addOption(option);
