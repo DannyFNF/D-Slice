@@ -1,0 +1,104 @@
+name: Publish Beta Release 0.0.3
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag to create/update.
+        required: true
+        type: string
+        default: "0.0.3-beta"
+      release_name:
+        description: Release display name.
+        required: true
+        type: string
+        default: "D-Slice + NAI 0.0.3 beta"
+      windows_artifact_id:
+        description: Successful Windows Actions artifact ID.
+        required: true
+        type: string
+        default: "18000148931"
+      linux_artifact_id:
+        description: Successful Linux Actions artifact ID.
+        required: true
+        type: string
+        default: "18000289987"
+      android_artifact_id:
+        description: Successful Android Actions artifact ID.
+        required: true
+        type: string
+        default: "18001485741"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    name: Package artifacts and publish beta release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Actions artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p extract/windows extract/linux extract/android dist
+          base="https://api.github.com/repos/kollook4567-del/D-Slice-NAI/actions/artifacts"
+          dl() {
+            curl -sSL --fail \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "${base}/$1/zip" -o "$2"
+          }
+          dl "${{ inputs.windows_artifact_id }}" extract/windows.zip
+          unzip -q extract/windows.zip -d extract/windows
+          rm -f extract/windows.zip
+          dl "${{ inputs.linux_artifact_id }}" extract/linux.zip
+          unzip -q extract/linux.zip -d extract/linux
+          rm -f extract/linux.zip
+          dl "${{ inputs.android_artifact_id }}" extract/android.zip
+          unzip -q extract/android.zip -d extract/android
+          rm -f extract/android.zip
+          echo '== Windows files =='
+          find extract/windows -type f | sort | sed -n '1,40p'
+          echo '== Linux files =='
+          find extract/linux -type f | sort | sed -n '1,40p'
+          echo '== Android files =='
+          find extract/android -type f | sort
+
+      - name: Package Windows and Linux zips
+        run: |
+          set -euo pipefail
+          (cd extract/windows && zip -r -q ../../dist/D-Slice-NAI_0.0.3_windows-x64.zip .)
+          (cd extract/linux && zip -r -q ../../dist/D-Slice-NAI_0.0.3_linux-x64.zip .)
+          rm -rf extract/windows extract/linux
+          ls -lh dist
+
+      - name: Ultra-compress Android APK with 7-Zip
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+          apk="$(find extract/android -type f -name '*.apk' | head -n 1)"
+          test -n "$apk"
+          cp "$apk" dist/D-Slice-release.apk
+          cd dist
+          7z a -t7z -mx=9 -m0=LZMA2:d=256m:fb=273 -ms=on -mmt=on \
+            D-Slice-NAI_0.0.3_android-compressed.7z D-Slice-release.apk
+          rm -f D-Slice-release.apk
+          ls -lh
+          7z l D-Slice-NAI_0.0.3_android-compressed.7z
+
+      - name: Publish beta release with assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_name }}
+          name: ${{ inputs.release_name }}
+          body: OPTIONS IN TEST ONLY FOR FUTURES UPDATES
+          prerelease: true
+          make_latest: false
+          files: |
+            dist/D-Slice-NAI_0.0.3_windows-x64.zip
+            dist/D-Slice-NAI_0.0.3_linux-x64.zip
+            dist/D-Slice-NAI_0.0.3_android-compressed.7z
