@@ -7,12 +7,12 @@ on:
         description: Release tag to create/update.
         required: true
         type: string
-        default: "0.0.3-beta"
+        default: "0.0.3-beta1"
       release_name:
         description: Release display name.
         required: true
         type: string
-        default: "D-Slice + NAI 0.0.3 beta"
+        default: "D-Slice + NAI 0.0.3 beta1"
       windows_artifact_id:
         description: Successful Windows Actions artifact ID.
         required: true
@@ -95,7 +95,7 @@ jobs:
         with:
           tag_name: ${{ inputs.tag_name }}
           name: ${{ inputs.release_name }}
-          body: OPTIONS IN TEST ONLY FOR FUTURES UPDATES
+          body: added new notes!
           prerelease: true
           make_latest: false
           files: |
