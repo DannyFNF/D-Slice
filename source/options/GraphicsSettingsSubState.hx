@@ -113,6 +113,13 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		#end
 
 		// ===== D-Slice NAI: Rendering / Performance Graphics Options =====
+			
+        var option:Option = new Option('PLEASE README!', //Name
+			"This rendering mode is not working at the moment\nwe will have functionality in the future.", //Description
+			'readme', //Save data variable name
+			STRING,
+			['!!']); //Variable type
+		addOption(option);
 
 		var option:Option = new Option('Rendering Mode',
 			"Android: one-tap render of the current song to MP4 with the original song audio; no ffmpeg required.\nWindows/Linux keep the ffmpeg renderer. While active, a \"Rendering mode\" label shows next to the FPS counter.",
