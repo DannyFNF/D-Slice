@@ -23,6 +23,7 @@ import mikolka.stages.EventLoader;
 import backend.Highscore;
 import backend.WeekData;
 import backend.Song;
+import backend.ChartStats;
 import backend.Rating;
 import flixel.FlxBasic;
 import flixel.FlxObject;
@@ -377,6 +378,9 @@ class PlayState extends MusicBeatState
 	var gcMain = ClientPrefs.data.gcMain;
 	#if desktop public static var video:FFMpeg = new FFMpeg(); #end
 
+	// D-Slice NAI: native no-ffmpeg song renderer (Android only; Windows/Linux keep the ffmpeg renderer above)
+	var nativeRender:Bool = mobile.render.NativeSongRenderer.active();
+
 	// Optimizations
 	var processFirst:Bool = ClientPrefs.data.processFirst;
 	var showNotes:Bool = ClientPrefs.data.showNotes;
@@ -508,7 +512,7 @@ class PlayState extends MusicBeatState
 		inPlayState = true;
 		// trace('Playback Rate: ' + playbackRate);
 
-		if (ffmpegMode) {
+		if (ffmpegMode || nativeRender) {
 			backupOffset = ClientPrefs.data.noteOffset;
 			ClientPrefs.data.noteOffset = 0;
 		}
@@ -555,7 +559,7 @@ class PlayState extends MusicBeatState
 		instakillOnMiss = ClientPrefs.getGameplaySetting('instakill');
 		instacrashOnMiss = ClientPrefs.getGameplaySetting('instacrash');
 		practiceMode = ClientPrefs.getGameplaySetting('practice');
-		cpuControlled = ClientPrefs.getGameplaySetting('botplay') || ffmpegMode || !showNotes;
+		cpuControlled = ClientPrefs.getGameplaySetting('botplay') || ffmpegMode || nativeRender || !showNotes;
 		opponentChart = ClientPrefs.getGameplaySetting('opponentplay');
 		bothSides = ClientPrefs.getGameplaySetting('bothsides');
 		oneK = ClientPrefs.getGameplaySetting('onekey');
@@ -965,6 +969,9 @@ class PlayState extends MusicBeatState
 		stagesFunc(function(stage:BaseStage) stage.createPost());
 
 		callOnScripts('onCreatePost');
+
+		// D-Slice NAI: apply "BG & Character" Graphics toggle (hide stage BG + characters, keep notes & UI)
+		applyBgCharacterVisibility();
 
 		var splash:NoteSplash = new NoteSplash();
 		grpNoteSplashes.add(splash);
@@ -1869,7 +1876,7 @@ class PlayState extends MusicBeatState
 		startingSong = false;
 
 		@:privateAccess
-		if (!ffmpegMode) {
+		if (!ffmpegMode || nativeRender) {
 			FlxG.sound.playMusic(inst._sound, ClientPrefs.data.bgmVolume, false);
 			#if FLX_PITCH FlxG.sound.music.pitch = playbackRate; #end
 			FlxG.sound.music.onComplete = finishSong.bind();
@@ -1899,6 +1906,12 @@ class PlayState extends MusicBeatState
 		}
 
 		stagesFunc(stage -> stage.startSong());
+
+		// D-Slice NAI: start the native no-ffmpeg MP4 renderer (Android) once the song begins
+		#if android
+		if (nativeRender)
+			mobile.render.NativeSongRenderer.start(SONG.song, ClientPrefs.data.renderBitrate, ClientPrefs.data.renderSpeed);
+		#end
 
 		// Song duration in a float, useful for the time left feature
 		songLength = FlxG.sound.music.length;
@@ -1931,6 +1944,17 @@ class PlayState extends MusicBeatState
 	private function generateSong():Void
 	{
 		// FlxG.log.add(ChartParser.parse());
+		ChartStats.targetNps = ClientPrefs.data.chartTargetNps;
+
+		// Round 4 performance: freeze the GC during the hot note-build loop when
+		// the user opted in, so allocation spikes cannot trigger mid-build pauses.
+		if (ClientPrefs.data.disableGC)
+		{
+			MemoryUtil.enable();
+			MemoryUtil.collect(true);
+			MemoryUtil.disable();
+		}
+
 		songSpeed = PlayState.SONG.speed;
 		songSpeedType = ClientPrefs.getGameplaySetting('scrolltype');
 		switch (songSpeedType)
@@ -2029,7 +2053,8 @@ class PlayState extends MusicBeatState
 			var burst = null;
 
 			var chartNoteData:Int = 0;
-			var strumTimeVector:Vector<Float> = new Vector(8, 0.0);
+			// sized for every lane (player + opponent) so dense / multi-lane charts never drop into a fixed-cap array
+			var strumTimeVector:Vector<Float> = new Vector(Std.int(Math.max(8, totalColumns * 2)), 0.0);
 
 			var updateElapse:Float = 0.01;
 			var syncTime:Float = Timer.stamp();
@@ -2198,11 +2223,18 @@ class PlayState extends MusicBeatState
 			var takenTime = CoolUtil.getNanoTime() - loadTime;
 			var takenNoteTime = CoolUtil.getNanoTime() - loadNoteTime;
 
-			Eseq.pln('Loaded ${numberDelimit ? formatD(notes) : Std.string(notes)} notes!\n' + 
-					'Sustain notes amount: ${numberDelimit ? formatD(sustainTotalCnt) : Std.string(sustainTotalCnt)}\n' + 
-					'Taken time: ${numberDelimit ? formatD(takenTime, 6) : Std.string(takenTime)} sec\n' + 
-					'Average NPS in loading: ${numberDelimit ? formatD(notes / takenNoteTime, 3) : Std.string(notes / takenNoteTime)}'
+			// Round 3: feed chart build telemetry (note count / nps / target check)
+			ChartStats.difficulty = Difficulty.getString(PlayState.storyDifficulty, false);
+			ChartStats.recordBuild(notes, sustainTotalCnt, takenNoteTime);
+
+			#if debug // release builds skip the verbose string-formatting/console spam on the hot load path
+			Eseq.pln('Loaded ${numberDelimit ? formatD(notes) : Std.string(notes)} notes!\n' +
+					'Sustain notes amount: ${numberDelimit ? formatD(sustainTotalCnt) : Std.string(sustainTotalCnt)}\n' +
+					'Taken time: ${numberDelimit ? formatD(takenTime, 6) : Std.string(takenTime)} sec\n' +
+					'Average NPS in loading: ${numberDelimit ? formatD(notes / takenNoteTime, 3) : Std.string(notes / takenNoteTime)}\n' +
+				'Chart target: ${Std.string(Std.int(ChartStats.targetNps))} nps -> ${ChartStats.targetLabel()}'
 			);
+			#end
 
 			if (skipGhostNotes) {
 				if (ghostNotesCaught > 0) {
@@ -2453,6 +2485,26 @@ class PlayState extends MusicBeatState
 
 	// Updating Discord Rich Presence.
 	public var autoUpdateRPC:Bool = true; // performance setting for custom RPC things
+
+	// D-Slice NAI: "BG & Character" Graphics option.
+	// When turned off, hides the stage background sprites, spotlights, fog and all character groups;
+	// notes and the UI stay visible. Safe to call while in-game from the options menu.
+	public function applyBgCharacterVisibility()
+	{
+		var show:Bool = ClientPrefs.data.bgCharacterVisible;
+		if (boyfriendGroup != null) boyfriendGroup.visible = show;
+		if (dadGroup != null) dadGroup.visible = show;
+		if (gfGroup != null) gfGroup.visible = show;
+
+		for (member in members)
+		{
+			if (member == null) continue;
+			if (Std.isOfType(member, BGSprite))
+				(cast member:BGSprite).visible = show;
+			else if (Std.isOfType(member, DadBattleFog))
+				(cast member:DadBattleFog).visible = show;
+		}
+	}
 
 	function resetRPC(?showTime:Bool = false)
 	{
@@ -5939,6 +5991,16 @@ class PlayState extends MusicBeatState
 			ClientPrefs.data.noteOffset = backupOffset;
 
 			if (video.wentPreview != null) ClientPrefs.data.previewRender = false;
+		}
+		#end
+
+		// D-Slice NAI: stop the native renderer and log the saved MP4 path (Android)
+		#if android
+		if (nativeRender)
+		{
+			var nativeOut:String = mobile.render.NativeSongRenderer.stop();
+			if (nativeOut != "") FlxG.log.add("Native render saved: " + nativeOut);
+			ClientPrefs.data.noteOffset = backupOffset;
 		}
 		#end
 

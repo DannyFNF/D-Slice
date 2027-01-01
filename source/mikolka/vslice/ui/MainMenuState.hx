@@ -69,7 +69,7 @@ class MainMenuState extends MusicBeatState
 		add(magenta);
 
 		var padding:Float = 8;
-		var dsliceVer:FlxText = new FlxText(padding, FlxG.height - 98 - padding, FlxG.width, 'D-Slice v${dSliceVersion}', 12);
+		var dsliceVer:FlxText = new FlxText(padding, FlxG.height - 98 - padding, FlxG.width, 'D-Slice + NAI v${dSliceVersion}', 12);
 		var hrkVer:FlxText = new FlxText(padding, FlxG.height - 78 - padding, FlxG.width, 'H-Slice+JS v' + hrkVersion, 12);
 		var psliceVer:FlxText = new FlxText(padding, FlxG.height - 58 - padding, FlxG.width, 'P-Slice v${pSliceVersion}', 12);
 		var psychVer:FlxText = new FlxText(padding, FlxG.height - 38 - padding, FlxG.width, 'Psych Engine v' + psychEngineVersion, 12);

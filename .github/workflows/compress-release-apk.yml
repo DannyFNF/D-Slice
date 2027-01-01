@@ -1,0 +1,61 @@
+name: Compress Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag containing the APK.
+        required: true
+        type: string
+        default: "v0.0.2"
+
+permissions:
+  contents: write
+
+jobs:
+  compress:
+    name: Compress APK and attach to release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK from release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          api="https://api.github.com/repos/kollook4567-del/D-Slice-NAI/releases/tags/${TAG_NAME}"
+          asset_url="$(curl -fsSL \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "${api}" | jq -r '.assets[] | select(.name | endswith(".apk")) | .url' | head -n 1)"
+          test -n "${asset_url}"
+          curl -fL --fail \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/octet-stream" \
+            "${asset_url}" \
+            -o dist/D-Slice-release.apk
+          ls -lh dist/D-Slice-release.apk
+
+      - name: Install 7-Zip and make ultra archive
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full
+          cd dist
+          7z a \
+            -t7z \
+            -mx=9 \
+            -m0=LZMA2:d=256m:fb=273 \
+            -ms=on \
+            -mmt=on \
+            D-Slice-NAI_0.0.2_android-compressed.7z \
+            D-Slice-release.apk
+          ls -lh
+          7z l D-Slice-NAI_0.0.2_android-compressed.7z
+
+      - name: Attach compressed APK archive to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_name }}
+          files: dist/D-Slice-NAI_0.0.2_android-compressed.7z

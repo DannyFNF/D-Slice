@@ -4,7 +4,7 @@
     <img src="/art/desktop/iconOG.png" alt="H-Slice" width="150">
   </a>
   <br>
-  <b>D-Slice Engine</b>
+  <b>D-Slice+nai Engine</b>
   <br>
 </h1>
 
@@ -18,9 +18,13 @@
 
 ## Introduction
 
-Welcome to **D-Slice** (a fork from H-Slice+JS), a Friday Night Funkin' engine optimized for handling and playing large charts efficiently.
+Welcome to **D-Slice+nai** (a fork from D-slice), a Friday Night Funkin' engine optimized for handling and playing large charts efficiently.
 
-This engine is still H-Slice+JS Engine but builds upon features from JS Engine and may include new features in the future.
+d-slice+nai : This engine is still H-Slice+JS Engine but builds upon features from JS Engine and may include new features in the future and nai engine performance and code able idk gay something and with new settings! (idk)
+
+d-slice : this engine have h-slice+js 0.2.4 with js engine future and it useable to play Dave and Bambi mod and render and more!
+
+thanks for visit my repo :3
 
 <details>
   <summary><h2>Original P-Slice Description</h2></summary>
@@ -165,3 +169,5 @@ Distributed under the Apache License 2.0. See [Licence](https://github.com/Psych
 [license-shield]: https://img.shields.io/github/license/Psych-Slice/P-Slice.svg?style=for-the-badge
 [license-url]: https://github.com/Psych-Slice/P-Slice/blob/master/LICENSE.txt!
 h slice but it has the best optiomzation optimization It has the                                                                                  optimzation
+
+thanks for visit my repo! :)

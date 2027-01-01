@@ -4,6 +4,7 @@ import flixel.system.scaleModes.RatioScaleMode;
 import mikolka.funkin.custom.mobile.MobileScaleMode;
 import objects.Character;
 import options.Option;
+import states.PlayState;
 
 class GraphicsSettingsSubState extends BaseOptionsMenu
 {
@@ -111,8 +112,94 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		fpsOption = option;
 		#end
 
+		// ===== D-Slice NAI: Rendering / Performance Graphics Options =====
+			
+        var option:Option = new Option('PLEASE README!', //Name
+			"This rendering mode is not working at the moment\nwe will have functionality in the future.", //Description
+			'readme', //Save data variable name
+			STRING,
+			['!!']); //Variable type
+		addOption(option);
+
+		var option:Option = new Option('Rendering Mode',
+			"Android: one-tap render of the current song to MP4 with the original song audio; no ffmpeg required.\nWindows/Linux keep the ffmpeg renderer. While active, a \"Rendering mode\" label shows next to the FPS counter.",
+			'renderMode',
+			BOOL);
+		addOption(option);
+
+		option = new Option('Bitrate',
+			"Bitrate is the amount of video data recorded per second.\nHigher bitrate = clearer video but a bigger file;\nlower bitrate = smaller file but less clear video.\nRange: 5 (lowest) to 15 (highest).",
+			'renderBitrate',
+			INT);
+		option.minValue = 5;
+		option.maxValue = 15;
+		option.changeValue = 1;
+		option.scrollSpeed = 10;
+		option.decimals = 0;
+		option.displayFormat = '%v Mbps';
+		addOption(option);
+
+		option = new Option('Render Speed',
+			"Default = normal rendering speed, not rushed.\nFast = moderately faster rendering, in steps.\nFastest = fastest possible step-up rendering speed.",
+			'renderSpeed',
+			STRING,
+			['Default', 'Fast', 'Fastest']);
+		addOption(option);
+
+		option = new Option('Fake RAM Usage',
+			"If checked, use the Fake RAM value below on the RAM status bar.\nIf unchecked, the game shows its REAL current RAM usage.\nThe engine's actual memory usage never changes.",
+			'fakeRamEnabled',
+			BOOL);
+		addOption(option);
+
+		option = new Option('Fake RAM Value',
+			"Fake RAM number shown only when Fake RAM Usage is enabled.\nThe engine's REAL RAM usage does not increase with this value.\nLeft arrow = decrease, Right arrow = increase; hold Right to keep ramping up.\nMinimum 1 MB, maximum 500 GB; automatically switches MB to GB at 1024 MB.",
+			'fakeRamMB',
+			INT);
+		option.minValue = 1;
+		option.maxValue = 512000; // 500 GB in MB (500 * 1024)
+		option.changeValue = 1;
+		option.scrollSpeed = 4000; // ramp fast while holding the right arrow
+		option.decimals = 0;
+		option.formatCallback = formatFakeRam;
+		addOption(option);
+
+		option = new Option('More Optimization',
+			"If checked, the game runs smoother, loads notes faster,\nand enters songs with the fastest possible note loading.",
+			'moreOptimization',
+			BOOL);
+		addOption(option);
+
+		option = new Option('Fast Loading Screen',
+			"If checked, the song loading screen finishes noticeably faster when entering a song.",
+			'fastLoadingScreen',
+			BOOL);
+		addOption(option);
+
+		option = new Option('BG & Character',
+			"If unchecked, the whole stage background and every character are hidden.\nOnly the notes and the UI stay on screen.",
+			'bgCharacterVisible',
+			BOOL);
+		option.onChange = onBgCharacterToggle;
+		addOption(option);
+
 		super();
 		insert(1, boyfriend);
+	}
+
+	// Formats the fake RAM value with an auto MB -> GB unit switch at 1024 MB
+	function formatFakeRam():String
+	{
+		var mb:Int = ClientPrefs.data.fakeRamMB;
+		if (mb >= 1024)
+			return Std.int(Math.floor(mb / 1024.0)) + " GB";
+		return mb + " MB";
+	}
+
+	function onBgCharacterToggle()
+	{
+		if (PlayState.instance != null)
+			PlayState.instance.applyBgCharacterVisibility();
 	}
 
 	function onChangeAntiAliasing()

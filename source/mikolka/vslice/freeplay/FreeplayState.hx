@@ -8,6 +8,7 @@ import mikolka.vslice.freeplay.obj.CapsuleOptionsMenu;
 import haxe.Exception;
 import backend.WeekData;
 import backend.Song;
+import backend.ChartStats;
 import mikolka.compatibility.funkin.FunkinControls;
 import mikolka.vslice.freeplay.capsule.SongMenuItem;
 import mikolka.vslice.freeplay.capsule.SongCapsuleGroup;
@@ -2346,6 +2347,8 @@ class FreeplayState extends MusicBeatSubstate
 			PlayState.SONG = Song.loadFromJson(poop, false, songLowercase);
 			PlayState.isStoryMode = false;
 			PlayState.storyDifficulty = diffId;
+			ChartStats.songName = targetSong.getNativeSongId();
+			ChartStats.difficulty = currentDifficulty;
 
 			trace('CURRENT WEEK: ' + WeekData.getWeekFileName());
 		}

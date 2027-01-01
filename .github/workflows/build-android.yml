@@ -1,0 +1,31 @@
+name: Build Android APK (D-Slice)
+
+# Manual Android-only pipeline. Builds the release APK on a fast ubuntu runner,
+# reusing the shared library/build caches from dependencies.yml / build.yml.
+on:
+  workflow_dispatch:
+
+permissions: write-all
+
+jobs:
+  MobileCache:
+    name: Mobile Libraries Cache
+    uses: ./.github/workflows/dependencies.yml
+    with:
+      os: ubuntu-latest
+      CACHE_NAME: H-Slice+JS.mobile-cache
+      setupScript: sh ./setup/mobile.sh
+
+  Android:
+    name: Android Build
+    needs: MobileCache
+    uses: ./.github/workflows/build.yml
+    with:
+      name: Android
+      os: ubuntu-latest
+      buildArgs: "android"
+      exportPath: android
+      artifactName: D-Slice-NAI_android_apk
+      artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
+      cachePath: H-Slice+JS.build-android
+      cacheLibrariesPath: H-Slice+JS.mobile-cache

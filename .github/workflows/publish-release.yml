@@ -1,0 +1,78 @@
+name: Publish Release Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag to update.
+        required: true
+        type: string
+        default: "v0.0.2"
+      windows_artifact_id:
+        description: Successful Windows Actions artifact ID.
+        required: true
+        type: string
+        default: "17338046611"
+      linux_artifact_id:
+        description: Successful Linux Actions artifact ID.
+        required: true
+        type: string
+        default: "17338295207"
+      android_artifact_id:
+        description: Successful Android Actions artifact ID.
+        required: true
+        type: string
+        default: "17337308993"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    name: Publish Windows, Linux, Android assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Actions artifacts with GitHub API
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/windows artifacts/linux artifacts/android dist
+          base="https://api.github.com/repos/kollook4567-del/D-Slice-NAI/actions/artifacts"
+          download_artifact() {
+            local artifact_id="$1"
+            local output_zip="$2"
+            curl -sSL --fail \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "${base}/${artifact_id}/zip" \
+              -o "${output_zip}"
+          }
+          download_artifact "${{ inputs.windows_artifact_id }}" artifacts/windows.zip
+          unzip -q artifacts/windows.zip -d artifacts/windows
+          download_artifact "${{ inputs.linux_artifact_id }}" artifacts/linux.zip
+          unzip -q artifacts/linux.zip -d artifacts/linux
+          download_artifact "${{ inputs.android_artifact_id }}" artifacts/android.zip
+          unzip -q artifacts/android.zip -d artifacts/android
+          echo "Downloaded files:"
+          find artifacts -type f | sort | sed -n '1,120p'
+
+      - name: Package release assets
+        run: |
+          set -euo pipefail
+          (cd artifacts/windows && zip -r -q ../../dist/D-Slice-NAI_0.0.2_windows-x64.zip .)
+          (cd artifacts/linux && zip -r -q ../../dist/D-Slice-NAI_0.0.2_linux-x64.zip .)
+          apk="$(find artifacts/android -type f -name '*.apk' | head -n 1)"
+          test -n "$apk"
+          cp "$apk" dist/D-Slice-NAI_0.0.2_android.apk
+          ls -lh dist
+
+      - name: Upload assets to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_name }}
+          files: |
+            dist/D-Slice-NAI_0.0.2_windows-x64.zip
+            dist/D-Slice-NAI_0.0.2_linux-x64.zip
+            dist/D-Slice-NAI_0.0.2_android.apk

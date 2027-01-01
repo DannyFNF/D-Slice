@@ -574,12 +574,16 @@ class BaseOptionsMenu extends MusicBeatSubstate
 			return;
 		}
 
-		var text:String = option.displayFormat;
+		var text:String;
 		var val:Dynamic = option.getValue();
 		if (option.type == PERCENT)
 			val *= 100;
 		var def:Dynamic = option.defaultValue;
-		option.text = text.replace('%v', val).replace('%d', def);
+		if (option.formatCallback != null)
+			text = option.formatCallback();
+		else
+			text = option.displayFormat.replace('%v', val).replace('%d', def);
+		option.text = text;
 	}
 
 	function changeSelection(delta:Float, usePrecision:Bool = false)

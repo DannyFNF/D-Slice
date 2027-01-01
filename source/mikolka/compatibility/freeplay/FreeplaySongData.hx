@@ -5,6 +5,7 @@ import mikolka.vslice.freeplay.pslice.BPMCache;
 import mikolka.funkin.Scoring.ScoringRank;
 import backend.Highscore;
 import backend.WeekData;
+import backend.Difficulty;
 
 using mikolka.funkin.custom.FunkinTools;
 using mikolka.funkin.utils.ArrayTools;
@@ -75,7 +76,10 @@ class FreeplaySongData extends SngCapsuleData
 					diffNames.insert(0, "easy");
 				if (diffNames.remove("hard"))
 					diffNames.insert(2, "hard");
+				// Round 3: keep custom tier names (qa, sx, ...) after easy/normal/hard
+				diffNames.sort((a, b) -> Difficulty.rank(a) - Difficulty.rank(b));
 				this.songDifficulties = diffNames;
+				Difficulty.mergeList(diffNames);
 			}
 			else
 			{

@@ -53,6 +53,41 @@ class Difficulty
 		list = defaultList.copy();
 	}
 
+	// Round 3: arbitrary difficulty names (e.g. qa, sx, ...) are accepted,
+	// compared case-insensitively and merged without dropping unknown tiers.
+	public static function normalize(name:String):String
+	{
+		return name == null ? '' : name.trim().toLowerCase();
+	}
+
+	public static function exists(name:String):Bool
+	{
+		for (d in list) if (normalize(d) == normalize(name)) return true;
+		return false;
+	}
+
+	public static function mergeList(extras:Array<String>):Void
+	{
+		if (extras == null) return;
+		for (name in extras)
+		{
+			if (name == null || name.trim().length == 0) continue;
+			if (!exists(name)) list.push(name.trim());
+		}
+	}
+
+	/** Sort rank: known tiers first, custom tiers (qa, sx, ...) after, alphabetically later. */
+	public static function rank(name:String):Int
+	{
+		switch (normalize(name))
+		{
+			case 'easy': return 0;
+			case 'normal', '': return 1;
+			case 'hard': return 2;
+			default: return 10 + name.length;
+		}
+	}
+
 	inline public static function copyFrom(diffs:Array<String>)
 	{
 		list = diffs.copy();

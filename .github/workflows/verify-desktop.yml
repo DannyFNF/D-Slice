@@ -1,0 +1,33 @@
+name: Verify Desktop Build (manual)
+
+# Manual compile check for the desktop targets (Windows / Linux) that reuse
+# the shared build.yml. Kept separate from main.yml so verification does not
+# depend on the macOS cache job queue.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  Linux:
+    uses: ./.github/workflows/build.yml
+    with:
+      name: Linux
+      os: ubuntu-22.04
+      buildArgs: "linux -64"
+      exportPath: linux
+      artifactName: D-Slice-R3_linux
+      artifactPath: export/release/linux/bin/*
+      cachePath: H-Slice+JS.build-linux
+      cacheLibrariesPath: H-Slice+JS.desktop-cache
+
+  Windows:
+    uses: ./.github/workflows/build.yml
+    with:
+      name: Windows
+      os: windows-2022
+      buildArgs: "windows -64"
+      exportPath: windows
+      artifactName: D-Slice-R3_windows
+      artifactPath: export/release/windows/bin/*
+      cachePath: H-Slice+JS.build-windows
+      cacheLibrariesPath: H-Slice+JS.desktop-cache

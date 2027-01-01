@@ -18,6 +18,7 @@ import flash.media.Sound;
 
 import backend.Song;
 import backend.StageData;
+import backend.ChartStats;
 import objects.Character;
 
 import sys.thread.Thread;
@@ -74,9 +75,13 @@ class LoadingState extends MusicBeatState
 	var stateChangeDelay:Float = 0;
 
 	#if PSYCH_WATERMARKS
+	var bg:FlxSprite;
 	var logo:FlxSprite;
 	var pessy:FlxSprite;
 	var loadingText:FlxText;
+	var wordmark:FlxText;
+	var statusText:FlxText;
+	var statsText:FlxText;
 
 	var timePassed:Float;
 	var shakeFl:Float;
@@ -85,6 +90,11 @@ class LoadingState extends MusicBeatState
 	var isSpinning:Bool = false;
 	var spawnedPessy:Bool = false;
 	var pressedTimes:Int = 0;
+
+	// Round 3: crazy chart-loader extras
+	var crazyArrows:Array<FlxSprite> = [];
+	var crazyClock:Float = 0;
+	var lastPercent:Float = 0;
 	#else
 	var funkay:FlxSprite;
 	#end
@@ -96,10 +106,16 @@ class LoadingState extends MusicBeatState
 	override function create()
 	{
 		#if STRICT_LOADING_SCREEN
-        if(backend.ClientPrefs.data.strictLoadingScreen){	
+        if(backend.ClientPrefs.data.strictLoadingScreen || backend.ClientPrefs.data.moreOptimization){
 			Paths.clearStoredMemory();
 			Paths.clearUnusedMemory();
 			LoadingState.prepareToSong();
+		}
+		#else
+		// D-Slice NAI: More Optimization frees cached UI assets before loading a song on desktop too
+		if(backend.ClientPrefs.data.moreOptimization){
+			Paths.clearStoredMemory();
+			Paths.clearUnusedMemory();
 		}
 		#end
 
@@ -174,7 +190,7 @@ class LoadingState extends MusicBeatState
 		#end
 
 		#if PSYCH_WATERMARKS // PSYCH LOADING SCREEN
-		var bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
+		bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
 		bg.antialiasing = ClientPrefs.data.antialiasing;
 		bg.setGraphicSize(Std.int(FlxG.width));
 		bg.color = 0xFFD16FFF;
@@ -195,6 +211,41 @@ class LoadingState extends MusicBeatState
 		logo.x -= 50;
 		logo.y -= 40;
 		addBehindBar(logo);
+
+		// Round 3: keep the D-Slice wordmark, then crazy loader extras
+		ChartStats.targetNps = ClientPrefs.data.chartTargetNps;
+
+		wordmark = new FlxText(0, 14, FlxG.width, 'D-SLICE ENGINE', 20);
+		wordmark.setFormat(Paths.font("vcr.ttf"), 20, 0xFFD16FFF, CENTER, OUTLINE_FAST, FlxColor.BLACK);
+		wordmark.borderSize = 2;
+		wordmark.scrollFactor.set();
+		addBehindBar(wordmark);
+
+		statusText = new FlxText(0, FlxG.height - 152, FlxG.width, '', 22);
+		statusText.setFormat(Paths.font("vcr.ttf"), 22, FlxColor.WHITE, CENTER, OUTLINE_FAST, FlxColor.BLACK);
+		statusText.borderSize = 2;
+		addBehindBar(statusText);
+
+		statsText = new FlxText(24, FlxG.height - 118, FlxG.width - 48, '', 15);
+		statsText.setFormat(Paths.font("vcr.ttf"), 15, 0xFF9FFFEA, LEFT, OUTLINE_FAST, FlxColor.BLACK);
+		statsText.borderSize = 1;
+		addBehindBar(statsText);
+
+		if (ClientPrefs.data.crazyLoading)
+		{
+			var arrowColors:Array<Int> = [0xFFC24B99, 0xFF00FFFF, 0xFF12FA05, 0xFFF9393F];
+			for (i in 0...8)
+			{
+				var ar:FlxSprite = new FlxSprite();
+				ar.makeGraphic(22, 22, arrowColors[i % 4]);
+				ar.x = FlxG.random.float(40, FlxG.width - 40);
+				ar.y = FlxG.random.float(90, FlxG.height - 230);
+				ar.alpha = 0.5;
+				ar.angle = FlxG.random.int(-180, 180);
+				addBehindBar(ar);
+				crazyArrows.push(ar);
+			}
+		}
 
 		#else // BASE GAME LOADING SCREEN
 		var bg = new FlxSprite().makeGraphic(1, 1, 0xFFCAFF4D);
@@ -249,8 +300,16 @@ class LoadingState extends MusicBeatState
 
 		if (curPercent != intendedPercent)
 		{
-			if (Math.abs(curPercent - intendedPercent) < 0.001) curPercent = intendedPercent;
-			else curPercent = FlxMath.lerp(intendedPercent, curPercent, Math.exp(-elapsed * 15));
+			if (Math.abs(curPercent - intendedPercent) < 0.001)
+			{
+				curPercent = intendedPercent;
+			}
+			else
+			{
+				// D-Slice NAI: Fast Loading Screen (and More Optimization) snaps the progress bar to the target much quicker
+				var loadSmooth:Float = (backend.ClientPrefs.data.fastLoadingScreen || backend.ClientPrefs.data.moreOptimization) ? 60.0 : 15.0;
+				curPercent = FlxMath.lerp(intendedPercent, curPercent, Math.exp(-elapsed * loadSmooth));
+			}
 
 			bar.scale.x = barWidth * curPercent;
 			bar.updateHitbox();
@@ -278,6 +337,58 @@ class LoadingState extends MusicBeatState
 				dots = '...';
 		}
 		loadingText.text = Language.getPhrase('now_loading', 'Now Loading{1}', [dots]);
+
+		// Round 3: crazier note/chart loading visuals + live telemetry
+		crazyClock += elapsed;
+
+		if (ClientPrefs.data.crazyLoading)
+		{
+			var hueColors:Array<Int> = [0xFFD16FFF, 0xFF4FA8FF, 0xFF53FF6E, 0xFFFFB84F, 0xFFFF5E8A];
+			bg.color = hueColors[Std.int(crazyClock * 4) % hueColors.length];
+			bg.alpha = 0.85 + Math.sin(crazyClock * 6) * 0.15;
+
+			for (i in 0...crazyArrows.length)
+			{
+				var ar:FlxSprite = crazyArrows[i];
+				var ang:Float = crazyClock * (0.6 + (i % 4) * 0.25) + i * 1.7;
+				ar.x += Math.cos(ang) * 60 * elapsed;
+				ar.y += Math.sin(ang * 1.3) * 42 * elapsed;
+				ar.angle += elapsed * (60 + (i % 3) * 50);
+				ar.alpha = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(crazyClock * 5 + i));
+				if (ar.x < -30) ar.x = FlxG.width + 20;
+				if (ar.x > FlxG.width + 30) ar.x = -20;
+				if (ar.y < 60) ar.y = FlxG.height - 220;
+				if (ar.y > FlxG.height - 180) ar.y = 80;
+			}
+
+			var barColors:Array<Int> = [0xFFFF4775, 0xFFFFB84F, 0xFFF6FF6E, 0xFF53FF6E, 0xFF4FC3FF, 0xFFC24BFF];
+			bar.color = barColors[Std.int(crazyClock * 8) % barColors.length];
+			bar.scale.y = 15 * (1 + Math.sin(crazyClock * 10) * 0.25);
+
+			var delta:Float = curPercent - lastPercent;
+			if (delta > 0.0005) FlxG.camera.shake(0.01 + delta * 0.6, 0.06);
+			lastPercent = curPercent;
+
+			wordmark.scale.set(1 + Math.sin(crazyClock * 3) * 0.06, 1 + Math.sin(crazyClock * 3) * 0.06);
+		}
+		else
+		{
+			bg.color = 0xFFD16FFF;
+		}
+
+		if (ClientPrefs.data.showChartStats)
+		{
+			var lines:Array<String> = ChartStats.summaryLines();
+			statusText.text = lines.length > 0 ? lines[0] : '';
+			var stats:String = '';
+			for (i in 1...lines.length)
+			{
+				if (i > 1) stats += '\n';
+				stats += lines[i];
+			}
+			statsText.text = stats;
+			statusText.x = ClientPrefs.data.crazyLoading ? FlxG.random.float(-3, 3) : 0;
+		}
 
 		if (controls.BACK) {
 			if (quitCount < 3) {
@@ -488,6 +599,8 @@ class LoadingState extends MusicBeatState
 
 	public static function prepareToSong()
 	{
+		ChartStats.clear();
+
 		if(PlayState.SONG == null)
 		{
 			imagesToPrepare = [];

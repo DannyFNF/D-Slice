@@ -35,6 +35,7 @@ class Option
 	public var decimals:Int = 1; //Only used in float/percent type
 
 	public var displayFormat:String = '%v'; //How String/Float/Percent/Int values are shown, %v = Current value, %d = Default value
+	public var formatCallback:Null<Void->String> = null; //Optional custom value label formatter (overrides displayFormat when set)
 	public var description:String = '';
 	public var name:String = 'Unknown';
 
